@@ -1,0 +1,23 @@
+{
+  "firestore": {
+    "rules": "firestore.rules"
+  },
+  "storage": {
+    "rules": "storage.rules"
+  },
+  "flutter": {
+    "platforms": {
+      "dart": {
+        "lib/firebase_options.dart": {
+          "projectId": "rushup-c2764",
+          "configurations": {
+            "ios": "1:170048966578:ios:68973fbb15db524a37deab",
+            "macos": "1:170048966578:ios:68973fbb15db524a37deab",
+            "web": "1:170048966578:web:6dd187fca943e83d37deab",
+            "windows": "1:170048966578:web:68c62e91c8a8e50337deab"
+          }
+        }
+      }
+    }
+  }
+}

@@ -1,0 +1,91 @@
+rules_version = '2';
+
+service cloud.firestore {
+  match /databases/{database}/documents {
+    
+    // Helper to check if caller is authenticated
+    function isAuth() {
+      return request.auth != null;
+    }
+    
+    // Helper to check if caller is the owner of the document
+    function isOwner(userId) {
+      return isAuth() && request.auth.uid == userId;
+    }
+    
+    // Helper to check if caller is an admin
+    // Reads the user's role from the private user document
+    function isAdmin() {
+      return isAuth() && 
+        get(/databases/$(database)/documents/users/$(request.auth.uid)).data.role == 'admin';
+    }
+
+    // App Settings: Read by anyone, write only by admins (except stats document which can be updated by authenticated users)
+    match /settings/app_config {
+      allow read: if true;
+      allow write: if isAdmin();
+    }
+
+    match /settings/stats {
+      allow read: if true;
+      allow update: if isAuth(); // Allow users to update aggregates (e.g. team counts)
+      allow write: if isAdmin();
+    }
+
+    // Users Collection: Read by anyone, create/update by owner, delete/write by admin
+    match /users/{userId} {
+      allow read: if true;
+      allow create: if true; // Temporarily allow creation without requiring existing authentication
+      allow update: if isOwner(userId) || isAdmin();
+      allow delete: if isAdmin();
+    }
+
+    // Tournaments/Matches: Read by anyone, write only by admin
+    match /tournaments/{matchId} {
+      allow read: if true;
+      allow update: if isAuth(); // Allow users to join tournaments (updates slots/joined lists)
+      allow create, delete: if isAdmin();
+    }
+
+    // Wallet Requests (Deposits): Read by anyone authenticated (for UTR uniqueness check), create by owner, update/delete by admin
+    match /wallet_requests/{reqId} {
+      allow read: if isAuth(); // Allow read to perform UTR uniqueness checks
+      allow create: if isAuth() && request.resource.data.userId == request.auth.uid;
+      allow update, delete: if isAdmin();
+    }
+
+    // Withdraw Requests: Read by owner or admin, create by owner, update/delete by admin
+    match /withdraw_requests/{reqId} {
+      allow read: if isAuth() && (resource.data.userUid == request.auth.uid || isAdmin());
+      allow create: if isAuth() && request.resource.data.userUid == request.auth.uid;
+      allow update, delete: if isAdmin();
+    }
+
+    // Transactions History: Read by owner or admin, create by owner, update/delete by admin
+    match /transactions/{txId} {
+      allow read: if isAuth() && (resource.data.userId == request.auth.uid || isAdmin());
+      allow create: if isAuth() && request.resource.data.userId == request.auth.uid; // Allow users to log their own transaction records
+      allow update, delete: if isAdmin();
+    }
+
+    // Notifications: Read by anyone, create by anyone authenticated, update/delete by admin
+    match /notifications/{notifId} {
+      allow read: if true;
+      allow create: if isAuth(); // Allow transactions to log success notifications
+      allow update, delete: if isAdmin();
+    }
+
+    // Teams: Read by anyone, write/update by team members/captain or admin
+    match /teams/{teamId} {
+      allow read: if true;
+      allow create: if isAuth();
+      allow update: if isAuth(); // Allow users to join, leave, or modify team details
+      allow delete: if isAuth() && (resource.data.captainUid == request.auth.uid || isAdmin()); // Allow captain to disband/delete team
+    }
+
+    // Admin Audit Logs: Read and write only by admin
+    match /audit_logs/{logId} {
+      allow read, write: if isAdmin();
+    }
+  }
+}

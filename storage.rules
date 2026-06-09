@@ -1,0 +1,36 @@
+rules_version = '2';
+
+service firebase.storage {
+  match /b/{bucket}/o {
+    
+    // Helper checks
+    function isAuth() {
+      return request.auth != null;
+    }
+    
+    // Check upload is under 500 KB limit
+    function isUnder500KB() {
+      return request.resource.size < 500 * 1024;
+    }
+
+    // Profile Images path: read by anyone, write by owner if under 500KB
+    match /profiles/{userId}/{allPaths=**} {
+      allow read: if true;
+      allow write: if isAuth() && request.auth.uid == userId && isUnder500KB();
+    }
+
+    // Team Logos path: read by anyone, write if authenticated and under 500KB
+    match /teams/{teamId}/{allPaths=**} {
+      allow read: if true;
+      allow write: if isAuth() && isUnder500KB();
+    }
+
+    // Wallet Deposit Proof screenshots: read by owner or admin, write by owner if under 500KB
+    match /deposit_proofs/{userId}/{allPaths=**} {
+      allow read: if isAuth() && (request.auth.uid == userId || 
+        firestore.exists(/databases/$(database)/documents/users/$(request.auth.uid)) &&
+        firestore.get(/databases/$(database)/documents/users/$(request.auth.uid)).data.role == 'admin');
+      allow write: if isAuth() && request.auth.uid == userId && isUnder500KB();
+    }
+  }
+}

@@ -1,0 +1,29 @@
+{
+  "project_info": {
+    "project_number": "170048966578",
+    "project_id": "rushup-c2764",
+    "storage_bucket": "rushup-c2764.firebasestorage.app"
+  },
+  "client": [
+    {
+      "client_info": {
+        "mobilesdk_app_id": "1:170048966578:android:b3c4cf0bce909aa837deab",
+        "android_client_info": {
+          "package_name": "com.rushup.esports"
+        }
+      },
+      "oauth_client": [],
+      "api_key": [
+        {
+          "current_key": "AIzaSyDeJlTNyyMKotNQwgLKnQZ0Ye6vbT-Hcfo"
+        }
+      ],
+      "services": {
+        "appinvite_service": {
+          "other_platform_oauth_client": []
+        }
+      }
+    }
+  ],
+  "configuration_version": "1"
+}
